@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClaimCheck AI — Resume Claim vs Evidence Checker</title>
+<style>
+  :root{--bg:#0b1020;--card:#141a30;--ink:#e8ecf8;--mut:#9aa6c7;--acc:#5eead4;--warn:#fbbf24;--bad:#f87171;--ok:#34d399}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:28px 20px 8px;text-align:center} h1{margin:0;font-size:2rem} h1 span{color:var(--acc)}
+  .sub{color:var(--mut);max-width:720px;margin:8px auto}
+  main{max-width:1080px;margin:0 auto;padding:16px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px} @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid #232c4d;border-radius:14px;padding:16px}
+  label{font-weight:600;display:block;margin-bottom:8px}
+  textarea{width:100%;height:180px;background:#0d1326;color:var(--ink);border:1px solid #2a3560;border-radius:10px;padding:10px;resize:vertical}
+  button{background:var(--acc);color:#06251f;border:0;border-radius:10px;padding:12px 22px;font-weight:700;cursor:pointer;margin:16px auto;display:block;font-size:1rem}
+  .scores{display:flex;gap:16px;flex-wrap:wrap} .score{flex:1;min-width:180px;text-align:center}
+  .score b{font-size:2.4rem;display:block} .chip{display:inline-block;padding:3px 10px;border-radius:999px;margin:3px;font-size:.85rem}
+  .ok{background:#064e3b;color:var(--ok)} .bad{background:#4c0519;color:var(--bad)} .miss{background:#451a03;color:var(--warn)}
+  .ev{color:var(--mut);font-size:.88rem;margin:2px 0 10px} h3{margin:14px 0 6px}
+  footer{text-align:center;color:var(--mut);padding:20px;font-size:.9rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>ClaimCheck <span>AI</span></h1>
+  <p class="sub">Paste your resume and a job description. ClaimCheck checks every skill you claim against the evidence in your own resume — so you fix unsupported claims <b>before</b> a recruiter or background check does.</p>
+</header>
+<main>
+  <div class="grid">
+    <div class="card"><label for="resume">Your resume text</label>
+      <textarea id="resume" placeholder="Paste resume text here…"></textarea></div>
+    <div class="card"><label for="jd">Job description (optional)</label>
+      <textarea id="jd" placeholder="Paste the job description here…"></textarea></div>
+  </div>
+  <button id="go">Check my claims</button>
+  <div id="out"></div>
+</main>
+<footer>Built for FRONTIER//26 (SPARK track) by Komma Sasikumar Yadav · Runs fully in your browser — no data leaves this page.</footer>
+<script type="module">
+import { analyse } from "./analyser.js";
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+document.getElementById("go").onclick = () => {
+  const r = analyse(document.getElementById("resume").value, document.getElementById("jd").value);
+  const chips = (arr, cls) => arr.map(s => `<span class="chip ${cls}">${esc(s.skill || s)}</span>`).join("") || "<span class='ev'>None</span>";
+  document.getElementById("out").innerHTML = `
+  <div class="card"><div class="scores">
+    <div class="score"><b>${r.trustScore}%</b>Claim Trust Score<br><span class="ev">${r.supported.length} of ${r.resumeSkills.length} claimed skills backed by evidence</span></div>
+    ${r.fitScore !== null ? `<div class="score"><b>${r.fitScore}%</b>JD Fit Score<br><span class="ev">${r.matched.length} of ${r.jdSkills.length} JD skills present</span></div>` : ""}
+  </div>
+  <h3>✅ Supported claims</h3>${chips(r.supported,"ok")}
+  ${r.supported.map(s=>`<p class="ev"><b>${esc(s.skill)}:</b> “${esc(s.evidence[0]||"")}”</p>`).join("")}
+  <h3>⚠️ Unsupported claims — add evidence or remove</h3>${chips(r.unsupported,"bad")}
+  ${r.missing.length ? `<h3>🎯 Missing JD skills</h3>${chips(r.missing,"miss")}` : ""}
+  ${r.flags.length ? `<h3>🚩 Inflation flags</h3>${r.flags.map(f=>`<p class="ev"><b>${esc(f.label)}:</b> “${esc(f.line)}”</p>`).join("")}` : ""}
+  </div>`;
+};
+</script>
+</body>
+</html>
